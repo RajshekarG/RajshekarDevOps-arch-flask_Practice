@@ -39,7 +39,7 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and Push Docker Image
+            - name: Build and Push Docker Image
         id: image
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
@@ -47,10 +47,22 @@ jobs:
         run: |
           IMAGE_URI="$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
 
+          echo "Building Docker image..."
           docker build -t "$IMAGE_URI" .
-          docker push "$IMAGE_URI"
 
-          echo "image_uri=$IMAGE_URI" >> "$GITHUB_OUTPUT"
+          echo "Checking whether image exists in ECR..."
+
+          if aws ecr describe-images \
+            --repository-name "$ECR_REPOSITORY" \
+            --image-ids imageTag="$IMAGE_TAG" \
+            --region "$AWS_REGION" >/dev/null 2>&1; then
+
+            echo "Image already exists in ECR."
+            echo "Skipping Docker push."
+
+          else
+
+            echo "Image does not exist in ECR."
 
       - name: Deploy Docker Container to EC2
         env:
