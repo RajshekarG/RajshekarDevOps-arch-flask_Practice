@@ -39,7 +39,7 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-            - name: Build and Push Docker Image
+      - name: Build and Push Docker Image
         id: image
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
