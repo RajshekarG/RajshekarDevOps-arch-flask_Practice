@@ -45,10 +45,9 @@ jobs:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
-          IMAGE_URI="$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          set -e
 
-          echo "Building Docker image..."
-          docker build -t "$IMAGE_URI" .
+          IMAGE_URI="$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
 
           echo "Checking whether image exists in ECR..."
 
@@ -56,13 +55,16 @@ jobs:
             --repository-name "$ECR_REPOSITORY" \
             --image-ids imageTag="$IMAGE_TAG" \
             --region "$AWS_REGION" >/dev/null 2>&1; then
-
-            echo "Image already exists in ECR."
-            echo "Skipping Docker push."
-
+            echo "Image already exists. Skipping build and push."
           else
+            echo "Building Docker image..."
+            docker build -t "$IMAGE_URI" .
 
-            echo "Image does not exist in ECR."
+            echo "Pushing Docker image..."
+            docker push "$IMAGE_URI"
+          fi
+
+          echo "image_uri=$IMAGE_URI" >> "$GITHUB_OUTPUT"
 
       - name: Deploy Docker Container to EC2
         env:
